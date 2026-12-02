@@ -329,9 +329,9 @@ body {
   gap: 1.5rem;
 }
 
-/* 專門針對 Step 2 (縮圖剔除) 與 Step 6 (PDF最終成果) 鎖定滿版高度，交由內部專屬視窗獨立捲動 */
+/* 專門針對 Step 2 (縮圖剔除) 與 Step 5 (PDF最終成果) 鎖定滿版高度，交由內部專屬視窗獨立捲動 */
 #step2.wizard-step-pane.active,
-#step6.wizard-step-pane.active {
+#step5.wizard-step-pane.active {
   height: 100%;
   max-height: 100%;
   overflow: hidden;
@@ -339,8 +339,8 @@ body {
 }
 
 #step2 .step-header,
-#step6 .step-header,
-#step6 .final-options-strip {
+#step5 .step-header,
+#step5 .final-options-strip {
   flex-shrink: 0;
 }
 
@@ -412,6 +412,7 @@ body {
 .step-filter-bar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.75rem;
   margin-top: 1rem;
 }
@@ -441,6 +442,24 @@ body {
   font-size: 0.8rem;
   width: 240px;
   margin-left: auto;
+}
+
+.layout-select-sm {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-medium);
+  color: var(--text-primary);
+  padding: 0.35rem 0.65rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+  font-family: var(--font-mono);
+  cursor: pointer;
+  transition: border-color var(--transition-fast);
+}
+
+.layout-select-sm:hover,
+.layout-select-sm:focus {
+  border-color: var(--accent-indigo);
+  outline: none;
 }
 
 /* ==========================================================================
@@ -621,6 +640,14 @@ body {
   justify-content: center;
 }
 
+.slide-card-preview.portrait-preview {
+  aspect-ratio: 210 / 297;
+}
+
+.slide-card-preview.ratio-4-3 {
+  aspect-ratio: 4 / 3;
+}
+
 .slide-card-preview img {
   width: 100%;
   height: 100%;
@@ -640,6 +667,87 @@ body {
   font-family: var(--font-mono);
   font-weight: 700;
   color: #a5b4fc;
+}
+
+/* STEP 2: 游標懸停放大預覽浮動視窗 */
+.slide-hover-preview {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: min(500px, 44vw);
+  background: var(--bg-elevated);
+  border: 1px solid var(--accent-indigo);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(99, 102, 241, 0.25);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(0.96);
+  transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s ease;
+}
+
+.slide-hover-preview.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: scale(1);
+}
+
+.slide-hover-preview-media {
+  position: relative;
+  width: 100%;
+  max-height: 62vh;
+  background: #0f172a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.slide-hover-preview-media img {
+  width: 100%;
+  height: auto;
+  max-height: 62vh;
+  object-fit: contain;
+  display: block;
+}
+
+.slide-hover-preview-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: rgba(16, 185, 129, 0.92);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.slide-hover-preview-badge.excluded {
+  background: rgba(239, 68, 68, 0.94);
+}
+
+.slide-hover-preview-meta {
+  padding: 0.55rem 0.85rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.8rem;
+}
+
+.slide-hover-preview-num {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: #a5b4fc;
+}
+
+.slide-hover-preview-hint {
+  color: var(--text-muted);
+  font-size: 0.75rem;
 }
 
 /* STEP 3, 4, 5: 問卷選項卡片 */
@@ -674,6 +782,54 @@ body {
 
 .option-text {
   flex: 1;
+}
+
+/* STEP 3: 雙獨立開關卡片列 */
+.dual-switch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.dual-switch-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 0.95rem 1.15rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.dual-switch-info {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.dual-switch-icon {
+  font-size: 1.5rem;
+  width: 40px;
+  height: 40px;
+  background: var(--bg-surface);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dual-switch-info h3 {
+  font-size: 0.95rem;
+  margin: 0 0 0.2rem 0;
+  color: var(--text-primary);
+}
+
+.dual-switch-info p {
+  font-size: 0.78rem;
+  margin: 0;
+  color: var(--text-muted);
 }
 
 .option-text h3 {
@@ -1661,6 +1817,11 @@ body {
 .a4-sheet.portrait {
   width: 210mm;
   height: 297mm;
+}
+
+.a4-sheet.landscape {
+  width: 297mm;
+  height: 210mm;
 }
 
 .real-print-grid {

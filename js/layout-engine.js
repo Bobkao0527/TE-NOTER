@@ -21,6 +21,12 @@ export class LayoutEngine {
       // 16:9 比例預設 (專注直向 A4 最佳化)
       '16:9': [
         { id: '169-p-3x7', name: '直向 3×7 (21張) ⭐', cols: 3, rows: 7, orientation: 'portrait', desc: '16:9 最佳直向排版，上下空間完美吃滿' }
+      ],
+      // 直式 A4 / 直向文件預設
+      'portrait': [
+        { id: 'port-l-2x1', name: '橫式 2×1 (2張/面) ⭐', cols: 2, rows: 1, orientation: 'landscape', desc: '1張放2頁，字體縮放71% (12pt→8.5pt 清晰)' },
+        { id: 'port-p-2x2', name: '直式 2×2 (4張/面)', cols: 2, rows: 2, orientation: 'portrait', desc: '1張放4頁，字體縮放50% (12pt→6pt)' },
+        { id: 'port-p-1x1', name: '直式 1×1 (1張/面)', cols: 1, rows: 1, orientation: 'portrait', desc: '1張放1頁，100%原尺寸 (12pt)' }
       ]
     };
   }
@@ -39,6 +45,7 @@ export class LayoutEngine {
     if (ratioStr === 'auto' && detectedRatio) {
       return detectedRatio;
     }
+    if (ratioStr === 'portrait') return 210 / 297;
     if (ratioStr === '16:9') return 16 / 9;
     return 4 / 3; // 預設 4:3
   }
@@ -232,8 +239,9 @@ export class LayoutEngine {
 
     // A4 點數標準 (1 pt = 1/72 inch, 1 mm = 2.83464567 pt)
     const MM_TO_PT = 2.83464567;
-    const a4W = 210 * MM_TO_PT; // 595.28 pt
-    const a4H = 297 * MM_TO_PT; // 841.89 pt
+    const isLandscape = config.orientation === 'landscape';
+    const a4W = (isLandscape ? 297 : 210) * MM_TO_PT;
+    const a4H = (isLandscape ? 210 : 297) * MM_TO_PT;
 
     // 安全邊距與間距 (預設 5mm 安全邊距，杜絕印表機切邊)
     const marginMm = config.marginMm || 5;

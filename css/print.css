@@ -19,11 +19,11 @@
   .final-options-strip,
   .page-indicator-badge,
   .toast-notification,
+  .slide-hover-preview,
   #step1,
   #step2,
   #step3,
-  #step4,
-  #step5 {
+  #step4 {
     display: none !important;
   }
 
@@ -46,7 +46,7 @@
   .wizard-viewport,
   .step-body-content,
   .pdf-dedicated-viewport,
-  #step6 {
+  #step5 {
     display: block !important;
     width: 100% !important;
     height: auto !important;
@@ -105,6 +105,12 @@
     break-after: auto !important;
     page-break-after: auto !important;
     transform: none !important;
+  }
+
+  .a4-sheet.print-page.landscape {
+    width: 297mm !important;
+    height: 210mm !important;
+    max-height: 210mm !important;
   }
 
   /* 實體網格容器滿版對齊 */

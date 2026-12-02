@@ -148,6 +148,13 @@
             <div class="step-filter-bar">
               <span id="step2SummaryText" class="summary-chip">已選取 0 / 0 頁</span>
               <span id="step2LayoutText" class="summary-chip highlight">直式 3×6 (18張/面)</span>
+              <select id="step2LayoutSelect" class="layout-select-sm" title="自由切換每張 A4 的排版密度">
+                <option value="2x1-landscape">橫式 2×1 (2張/面・71%)</option>
+                <option value="2x2-portrait">直式 2×2 (4張/面・50%)</option>
+                <option value="1x1-portrait">直式 1×1 (1張/面・原寸)</option>
+                <option value="3x6-portrait">直式 3×6 (18張/面)</option>
+                <option value="3x7-portrait">直式 3×7 (21張/面)</option>
+              </select>
               <input type="text" id="slideFilterInput" placeholder="搜尋特定文字篩選卡片..." class="filter-input-sm">
             </div>
           </div>
@@ -160,71 +167,91 @@
         </section>
 
         <!-- ========================================================
-             步驟 3: AI 英文單字抓取與翻譯單字表
+             步驟 3: AI 單字翻譯表 & 逐頁考點速查表 (第 1 輪：上傳 PDF)
              ======================================================== -->
         <section id="step3" class="wizard-step-pane">
           <div class="step-header">
             <span class="step-badge-num">STEP 3</span>
-            <h2 class="step-title">是否使用 AI 抓取英文專有名詞與單字表？</h2>
-            <p class="step-desc">專有名詞太難背？可自動從投影片萃取英文專有名詞、縮寫並整理成高密度單字附錄。</p>
+            <h2 class="step-title">AI 單字翻譯表 ＆ 逐頁考點速查表</h2>
+            <p class="step-desc">將原始簡報 PDF 上傳給外部 AI（ChatGPT / Claude / Gemini），一次產出【單字翻譯附錄】與【逐頁考點目錄】。下方可獨立勾選要印出的附錄。</p>
           </div>
 
           <div class="step-body-content">
-            <!-- 詢問開關卡片 -->
             <div class="survey-option-card">
-              <div class="option-header">
-                <div class="option-icon">📖</div>
-                <div class="option-text">
-                  <h3>啟用單字與專有名詞附錄表</h3>
-                  <p>印在簡報後方，考場上快速查閱縮寫名詞（如 TCP, FIFO, AMAT, BFS, RSA 等）與中文釋義。</p>
+              <!-- 兩個獨立列印開關（預設皆開） -->
+              <div class="dual-switch-grid">
+                <div class="dual-switch-card">
+                  <div class="dual-switch-info">
+                    <span class="dual-switch-icon">📖</span>
+                    <div>
+                      <h3>列印「英文單字翻譯表」</h3>
+                      <p>專有名詞、縮寫與中文對照（A–Z 排序）</p>
+                    </div>
+                  </div>
+                  <label class="switch-wrapper">
+                    <input type="checkbox" id="chkEnableVocab" checked>
+                    <span class="switch-slider"></span>
+                  </label>
                 </div>
-                <label class="switch-wrapper">
-                  <input type="checkbox" id="chkEnableVocab" checked>
-                  <span class="switch-slider"></span>
-                </label>
+
+                <div class="dual-switch-card">
+                  <div class="dual-switch-info">
+                    <span class="dual-switch-icon">⚡</span>
+                    <div>
+                      <h3>列印「逐頁考點速查表」</h3>
+                      <p>章節跨度（如 1-8）＋ [公式]/[圖解] 定位</p>
+                    </div>
+                  </div>
+                  <label class="switch-wrapper">
+                    <input type="checkbox" id="chkEnableQuickRef" checked>
+                    <span class="switch-slider"></span>
+                  </label>
+                </div>
               </div>
 
-              <!-- 單字設定子面板 -->
-              <div id="vocabConfigArea" class="option-sub-area">
-                <div class="ai-mode-tabs">
-                  <span class="ai-mode-label">抓取模式：</span>
-                  <button type="button" class="btn-toggle active" data-vmode="prompt">📋 複製 Prompt 給外部 AI (推薦
-                    ⭐)</button>
-                  <button type="button" class="btn-toggle" data-vmode="local">⚡ 規則快速萃取 (免連網)</button>
+              <!-- 連續發問第 1 輪引導 + Prompt 複製與貼回 -->
+              <div id="vocabPromptArea" class="vocab-prompt-box">
+                <div class="prompt-box-header">
+                  <span class="prompt-badge">💡 第 1 輪發問：上傳整份 PDF ＋ 貼上指令</span>
+                  <p class="prompt-hint"><strong>請將您匯入的原始 PDF 檔案直接拖入外部 AI</strong>（可完整讀取圖片與截圖表格），再點擊複製下方 Prompt 送出，並將回覆整篇貼回下方輸入框：</p>
                 </div>
 
-                <div id="vocabLocalArea" class="vocab-preview-box hidden">
+                <button type="button" id="btnCopyVocabPrompt" class="btn-copy-hero" title="點擊一鍵複製單字表與速查表 Prompt（直接搭配 PDF 附件使用）">
+                  <div class="btn-copy-icon">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                  </div>
+                  <div class="btn-copy-content">
+                    <span class="btn-copy-main">📋 一鍵複製【單字＋考點目錄 Prompt】（搭配上傳 PDF）</span>
+                    <span class="btn-copy-sub">不含冗長純文字層・直接讓 AI 研讀 PDF 原圖與表格，精準產出 [VOCAB] 與 [KEYPOINTS]</span>
+                  </div>
+                  <span class="btn-copy-badge">點擊複製 ⚡</span>
+                </button>
+
+                <textarea id="vocabPasteInput" rows="6" class="custom-textarea"
+                  placeholder="請將外部 AI 回覆之 [VOCAB] 與 [KEYPOINTS] 內容整篇貼於此處（系統將自動解析並同步填入下方兩張預覽表）..."></textarea>
+              </div>
+
+              <!-- 解析後雙預覽區 -->
+              <div id="vocabConfigArea" class="option-sub-area">
+                <div class="vocab-preview-box">
                   <div class="vocab-box-header">
-                    <span>已自動識別 <strong id="vocabCount">0</strong> 個核心詞彙 (可直接於下方點選編輯/刪除)</span>
-                    <button id="btnRefreshVocab" class="btn btn-secondary btn-xs">重新整理詞彙</button>
+                    <span>📖 單字翻譯表預覽：已收錄 <strong id="vocabCount">0</strong> 個詞彙（可點擊 ✕ 刪除）</span>
                   </div>
                   <div class="vocab-tags-flow" id="vocabTagsFlow">
-                    <!-- 單字標籤動態注入 -->
+                    <span class="table-loading-hint">尚未貼入 AI 回覆內容，請先於上方複製 Prompt 並貼回結果。</span>
                   </div>
                 </div>
+              </div>
 
-                <div id="vocabPromptArea" class="vocab-prompt-box">
-                  <div class="prompt-box-header">
-                    <span class="prompt-badge">⚡ 外部 AI 協同分析 (推薦)</span>
-                    <p class="prompt-hint">一鍵複製<strong>整份簡報所有逐頁文字</strong>與深度分析 Prompt，直接貼給外部 AI (ChatGPT / Claude /
-                      Gemini)，請它研讀全文並提煉每頁考點與專有名詞，再將回覆整篇貼回下方：</p>
-                  </div>
-                  <button type="button" id="btnCopyVocabPrompt" class="btn-copy-hero" title="點擊一鍵複製全簡報文字與分析 Prompt">
-                    <div class="btn-copy-icon">
-                      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
-                        stroke-width="2">
-                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                      </svg>
-                    </div>
-                    <div class="btn-copy-content">
-                      <span class="btn-copy-main">📋 一鍵複製全簡報文字 ＋ 深度分析 Prompt</span>
-                      <span class="btn-copy-sub">已自動整合全份簡報逐頁文字脈絡・直接貼給 ChatGPT / Claude / Gemini 即可自動整理</span>
-                    </div>
-                    <span class="btn-copy-badge">點擊複製 ⚡</span>
-                  </button>
-                  <textarea id="vocabPasteInput" rows="5" class="custom-textarea"
-                    placeholder="請將外部 AI 回覆之內容直接貼於此處（支援自動同時辨識並更新【單字表附錄】與【逐頁考點目錄】）..."></textarea>
+              <div id="quickRefConfigArea" class="option-sub-area">
+                <div class="quickref-box-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                  <span style="font-size: 0.85rem; color: var(--text-secondary);">⚡ 逐頁考點速查表預覽：已收錄 <strong id="quickRefCount" style="color: var(--accent-cyan);">0</strong> 條章節與考點</span>
+                </div>
+                <div class="quick-ref-preview-table" id="quickRefPreviewContainer">
+                  <div class="table-loading-hint">尚未貼入 AI 回覆內容，貼上後將自動依頁碼排序顯示於此處。</div>
                 </div>
               </div>
             </div>
@@ -232,53 +259,13 @@
         </section>
 
         <!-- ========================================================
-             步驟 4: 逐頁重點抓取與考點速查表
+             步驟 4: 外部 AI 終極筆記整合 (第 2 輪：同對話連續發問)
              ======================================================== -->
         <section id="step4" class="wizard-step-pane">
           <div class="step-header">
             <span class="step-badge-num">STEP 4</span>
-            <h2 class="step-title">是否啟用「章節速查與關鍵考點目錄」？</h2>
-            <p class="step-desc">在最後一頁製作「章節跨度範圍 (如 P.1-8) ＋ 核心必考頁 (如 [公式] P.14)」速查索引，考場上只要看目錄就能秒翻到目標投影片！</p>
-          </div>
-
-          <div class="step-body-content">
-            <div class="survey-option-card">
-              <div class="option-header">
-                <div class="option-icon">⚡</div>
-                <div class="option-text">
-                  <h3>啟用章節速查與關鍵考點目錄 (Quick Reference Table)</h3>
-                  <p>以 3 欄式高密度排版，整合「章節範圍 (P.1-8)」與「必考標籤 ([公式]、[比較]、[圖解])」，翻找考題速度提升 300%！</p>
-                </div>
-                <label class="switch-wrapper">
-                  <input type="checkbox" id="chkEnableQuickRef" checked>
-                  <span class="switch-slider"></span>
-                </label>
-              </div>
-
-              <div id="quickRefConfigArea" class="option-sub-area">
-                <div class="quickref-box-header"
-                  style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-                  <span style="font-size: 0.85rem; color: var(--text-secondary);">已收錄 <strong id="quickRefCount"
-                      style="color: var(--accent-cyan);">0</strong> 條章節與考點</span>
-                  <button id="btnRefreshQuickRef" class="btn btn-secondary btn-xs"
-                    title="依目前已選取之投影片重新自動萃取考點目錄">重新整理考點</button>
-                </div>
-                <div class="quick-ref-preview-table" id="quickRefPreviewContainer">
-                  <div class="table-loading-hint">正在從每頁投影片提取標題與重點...</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ========================================================
-             步驟 5: 貼入外部 AI 筆記內容
-             ======================================================== -->
-        <section id="step5" class="wizard-step-pane">
-          <div class="step-header">
-            <span class="step-badge-num">STEP 5</span>
-            <h2 class="step-title">是否有請其他 AI 整理的筆記需要一併印出？</h2>
-            <p class="step-desc">若您已經在 ChatGPT、Claude 或筆記軟體整理了重點整理、公式推導或歷屆試題，可直接複製貼上，系統將自動為您排入高密度紙本資料末頁！</p>
+            <h2 class="step-title">外部 AI 終極筆記整合（同對話接續發問）</h2>
+            <p class="step-desc">直接在剛剛上傳 PDF 並完成 Step 3 的「同一個 AI 對話視窗」接續發問，免重傳檔案，讓 AI 把全部篇幅專注在公式推導、對比矩陣與考點地雷！</p>
           </div>
 
           <div class="step-body-content">
@@ -286,9 +273,9 @@
               <div class="option-header">
                 <div class="option-icon">📝</div>
                 <div class="option-text">
-                  <h3>貼入自訂筆記 / 外部 AI 重點文字 (支援 Markdown & LaTeX 公式)</h3>
+                  <h3>列印外部 AI 重點筆記附錄 (支援 Markdown & LaTeX 公式)</h3>
                   <p>完整支援 GitHub Markdown（標題、清單、粗體、表格、代碼）與 LaTeX 數學公式（行內 <code>$...$</code> 與獨立區塊
-                    <code>$$...$$</code>），自動排版為 3 欄式極致省紙印刷版面。
+                    <code>$$...$$</code>），自動排版為省紙印刷版面。
                   </p>
                 </div>
                 <label class="switch-wrapper">
@@ -301,14 +288,13 @@
                 <!-- 專屬考前紙本資料 AI Prompt 複製卡片 -->
                 <div class="notes-prompt-box">
                   <div class="prompt-box-header">
-                    <span class="prompt-badge">⚡ 終極考前紙本資料 AI Prompt (搭配簡報上傳)</span>
-                    <p class="prompt-hint">一鍵複製專為紙本 3 欄深度調優的終極 Prompt，<strong>將此 Prompt 與簡報檔案 (PDF/PPT) 一起拖入丟給外部 AI
-                        (ChatGPT / Claude / Gemini)</strong>，請它研讀簡報圖文並產出精華筆記，再將回覆整篇貼回下方輸入框：</p>
+                    <span class="prompt-badge">💡 第 2 輪連續發問：免重傳 PDF・同對話直接貼上</span>
+                    <p class="prompt-hint"><strong>請直接在剛剛 Step 3 的同一個 AI 對話視窗接續貼上以下 Prompt</strong>（若超過 200 頁且追求極致展開細節，也可另開新對話重新上傳 PDF 發問）：</p>
                   </div>
 
                   <div class="notes-prompt-actions">
                     <button type="button" id="btnCopyNotesPrompt" class="btn-copy-hero"
-                      title="點擊一鍵複製考前紙本資料 Prompt，可連同簡報檔案一起傳給 AI">
+                      title="點擊一鍵複製終極筆記 Prompt，在同一個 AI 對話接續送出">
                       <div class="btn-copy-icon">
                         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
                           stroke-width="2">
@@ -320,8 +306,8 @@
                         </svg>
                       </div>
                       <div class="btn-copy-content">
-                        <span class="btn-copy-main">📋 一鍵複製【終極考前大抄 Prompt】（連同簡報檔一起丟給 AI）</span>
-                        <span class="btn-copy-sub">指令已規範 Markdown 結構、LaTeX 嚴謹公式、定義邊界前提、性質對比矩陣與常考避坑指南</span>
+                        <span class="btn-copy-main">📋 一鍵複製【第 2 輪筆記 Prompt】（同對話直接接續問）</span>
+                        <span class="btn-copy-sub">指令已要求標註投影片頁碼區間、保留每章考點地雷、並整合跨頁規範數據表格</span>
                       </div>
                       <span class="btn-copy-badge">點擊複製 ⚡</span>
                     </button>
@@ -360,13 +346,13 @@
         </section>
 
         <!-- ========================================================
-             步驟 6: 預覽最終成果與 PDF 導出
+             步驟 5: 預覽最終成果與 PDF 導出
              ======================================================== -->
-        <section id="step6" class="wizard-step-pane">
+        <section id="step5" class="wizard-step-pane">
           <div class="step-header">
             <div class="step-header-row">
               <div>
-                <span class="step-badge-num">STEP 6</span>
+                <span class="step-badge-num">STEP 5</span>
                 <h2 class="step-title">預覽最終紙本資料成果並導出 PDF</h2>
                 <p class="step-desc">您的專屬紙本資料已組裝完成！包含精選簡報、附錄速查表與自訂筆記，可直接導出為高畫質向量 PDF 檔案。</p>
               </div>
@@ -403,6 +389,13 @@
                   <input type="checkbox" id="chkFinalPreserveAnnotations">
                   <span id="lblFinalPreserveAnnotations">✍️ 保留手寫筆記 (300 DPI)</span>
                 </label>
+                <select id="finalLayoutSelect" class="layout-select-sm" title="即時切換投影片/直式文件排版規格">
+                  <option value="2x1-landscape">橫式 2×1 (2張/面)</option>
+                  <option value="2x2-portrait">直式 2×2 (4張/面)</option>
+                  <option value="1x1-portrait">直式 1×1 (1張/面)</option>
+                  <option value="3x6-portrait">直式 3×6 (18張/面)</option>
+                  <option value="3x7-portrait">直式 3×7 (21張/面)</option>
+                </select>
               </div>
               <div class="options-strip-right">
                 <label for="finalZoomSlider" class="zoom-label" title="支援觸控板雙指捏合開闔縮放或 Ctrl + 滾輪">
@@ -452,7 +445,7 @@
     <aside class="wizard-timeline-sidebar no-print">
       <div class="sidebar-header">
         <h3 class="timeline-title">📋 紙本資料製作流程</h3>
-        <span class="timeline-sub">完成 6 個步驟即可開考</span>
+        <span class="timeline-sub">完成 5 個步驟即可開考</span>
       </div>
 
       <!-- 垂直進度條清單 -->
@@ -473,7 +466,7 @@
           </div>
           <div class="timeline-content">
             <span class="timeline-step-title">預覽自動排版</span>
-            <span class="timeline-step-sub" id="timelineStep2Sub">4:3 或 16:9 自動適配</span>
+            <span class="timeline-step-sub" id="timelineStep2Sub">自動適配比例</span>
           </div>
         </div>
 
@@ -482,8 +475,8 @@
             <span class="marker-dot">3</span>
           </div>
           <div class="timeline-content">
-            <span class="timeline-step-title">AI 單字翻譯表</span>
-            <span class="timeline-step-sub" id="timelineStep3Sub">專有名詞速查</span>
+            <span class="timeline-step-title">翻譯 ＆ 考點速查</span>
+            <span class="timeline-step-sub" id="timelineStep3Sub">第 1 輪上傳 PDF</span>
           </div>
         </div>
 
@@ -492,8 +485,8 @@
             <span class="marker-dot">4</span>
           </div>
           <div class="timeline-content">
-            <span class="timeline-step-title">逐頁考點查表</span>
-            <span class="timeline-step-sub" id="timelineStep4Sub">考場秒翻定位</span>
+            <span class="timeline-step-title">外部筆記整合</span>
+            <span class="timeline-step-sub" id="timelineStep4Sub">第 2 輪接續發問</span>
           </div>
         </div>
 
@@ -502,18 +495,8 @@
             <span class="marker-dot">5</span>
           </div>
           <div class="timeline-content">
-            <span class="timeline-step-title">外部筆記整合</span>
-            <span class="timeline-step-sub" id="timelineStep5Sub">貼入 ChatGPT 筆記</span>
-          </div>
-        </div>
-
-        <div class="timeline-item" data-step="6">
-          <div class="timeline-marker">
-            <span class="marker-dot">6</span>
-          </div>
-          <div class="timeline-content">
             <span class="timeline-step-title">最終成果與導出</span>
-            <span class="timeline-step-sub" id="timelineStep6Sub">A4 預覽與導出</span>
+            <span class="timeline-step-sub" id="timelineStep5Sub">A4 預覽與導出</span>
           </div>
         </div>
       </nav>
@@ -590,6 +573,18 @@
 
   <!-- 狀態提示列 -->
   <div id="toastNotification" class="toast-notification hidden"></div>
+
+  <!-- STEP 2 投影片游標懸停放大預覽 -->
+  <div id="slideHoverPreview" class="slide-hover-preview no-print" aria-hidden="true">
+    <div class="slide-hover-preview-media">
+      <img id="slideHoverPreviewImg" alt="投影片放大預覽">
+      <span id="slideHoverPreviewBadge" class="slide-hover-preview-badge"></span>
+    </div>
+    <div class="slide-hover-preview-meta">
+      <span id="slideHoverPreviewNum" class="slide-hover-preview-num">#1</span>
+      <span class="slide-hover-preview-hint">點擊卡片即可剔除 / 加入</span>
+    </div>
+  </div>
 
   <!-- 應用腳本 -->
   <script type="module" src="js/app.js"></script>

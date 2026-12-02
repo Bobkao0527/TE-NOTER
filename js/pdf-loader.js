@@ -96,14 +96,21 @@ export class PDFLoader {
     const avgRatio = ratioSum / totalPages;
     this.detectedRatio = avgRatio;
 
+    const ratioPortrait = 210 / 297; // 約 0.7071
     const ratio43 = 4 / 3;   // 約 1.3333
     const ratio169 = 16 / 9; // 約 1.7778
     const distTo43 = Math.abs(avgRatio - ratio43);
     const distTo169 = Math.abs(avgRatio - ratio169);
 
-    const isCloserTo43 = distTo43 < distTo169;
-    this.detectedRatioType = isCloserTo43 ? '4:3' : '16:9';
-    const isStandard = (distTo43 < 0.06) || (distTo169 < 0.06);
+    let isStandard = false;
+    if (avgRatio < 0.92) {
+      this.detectedRatioType = 'portrait';
+      isStandard = Math.abs(avgRatio - ratioPortrait) < 0.06;
+    } else {
+      const isCloserTo43 = distTo43 < distTo169;
+      this.detectedRatioType = isCloserTo43 ? '4:3' : '16:9';
+      isStandard = (distTo43 < 0.06) || (distTo169 < 0.06);
+    }
 
     return {
       slides: this.slides,

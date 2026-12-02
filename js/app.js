@@ -56,8 +56,7 @@ class TENoterWizardApp {
       2: document.getElementById('step2'),
       3: document.getElementById('step3'),
       4: document.getElementById('step4'),
-      5: document.getElementById('step5'),
-      6: document.getElementById('step6')
+      5: document.getElementById('step5')
     };
 
     // 底部導航
@@ -96,31 +95,34 @@ class TENoterWizardApp {
     this.slideSelectorGrid = document.getElementById('slideSelectorGrid');
     this.step2SummaryText = document.getElementById('step2SummaryText');
     this.step2LayoutText = document.getElementById('step2LayoutText');
+    this.step2LayoutSelect = document.getElementById('step2LayoutSelect');
     this.slideFilterInput = document.getElementById('slideFilterInput');
     this.btnSelectAll = document.getElementById('btnSelectAll');
     this.btnDeselectAll = document.getElementById('btnDeselectAll');
     this.btnInvertSelect = document.getElementById('btnInvertSelect');
+    this.wizardViewport = document.querySelector('.wizard-viewport');
+    this.slideHoverPreview = document.getElementById('slideHoverPreview');
+    this.slideHoverPreviewImg = document.getElementById('slideHoverPreviewImg');
+    this.slideHoverPreviewBadge = document.getElementById('slideHoverPreviewBadge');
+    this.slideHoverPreviewNum = document.getElementById('slideHoverPreviewNum');
+    this.hoverPreviewTimer = null;
+    this.activeHoverCard = null;
 
-    // STEP 3 元素 (單字表)
+    // STEP 3 元素 (單字表 & 逐頁速查表)
     this.chkEnableVocab = document.getElementById('chkEnableVocab');
     this.vocabConfigArea = document.getElementById('vocabConfigArea');
-    this.vocabModeButtons = document.querySelectorAll('.ai-mode-tabs .btn-toggle');
-    this.vocabLocalArea = document.getElementById('vocabLocalArea');
     this.vocabPromptArea = document.getElementById('vocabPromptArea');
     this.vocabCount = document.getElementById('vocabCount');
     this.vocabTagsFlow = document.getElementById('vocabTagsFlow');
-    this.btnRefreshVocab = document.getElementById('btnRefreshVocab');
     this.btnCopyVocabPrompt = document.getElementById('btnCopyVocabPrompt');
     this.vocabPasteInput = document.getElementById('vocabPasteInput');
 
-    // STEP 4 元素 (逐頁速查)
     this.chkEnableQuickRef = document.getElementById('chkEnableQuickRef');
     this.quickRefConfigArea = document.getElementById('quickRefConfigArea');
     this.quickRefPreviewContainer = document.getElementById('quickRefPreviewContainer');
-    this.btnRefreshQuickRef = document.getElementById('btnRefreshQuickRef');
     this.quickRefCount = document.getElementById('quickRefCount');
 
-    // STEP 5 元素 (外部筆記)
+    // STEP 4 元素 (外部筆記)
     this.chkEnableCustomNotes = document.getElementById('chkEnableCustomNotes');
     this.customNotesArea = document.getElementById('customNotesArea');
     this.customNotesInput = document.getElementById('customNotesInput');
@@ -137,6 +139,7 @@ class TENoterWizardApp {
     this.chkFinalBorder = document.getElementById('chkFinalBorder');
     this.chkFinalInkSaver = document.getElementById('chkFinalInkSaver');
     this.chkFinalPreserveAnnotations = document.getElementById('chkFinalPreserveAnnotations');
+    this.finalLayoutSelect = document.getElementById('finalLayoutSelect');
     this.finalZoomSlider = document.getElementById('finalZoomSlider');
     this.finalZoomVal = document.getElementById('finalZoomVal');
 
@@ -207,57 +210,34 @@ class TENoterWizardApp {
     this.btnDeselectAll.addEventListener('click', () => this.setAllSlidesExcluded(true));
     this.btnInvertSelect.addEventListener('click', () => this.invertSlidesExcluded());
     this.slideFilterInput.addEventListener('input', (e) => this.filterSlideCards(e.target.value));
+    if (this.step2LayoutSelect) {
+      this.step2LayoutSelect.addEventListener('change', (e) => this.applyLayoutPreset(e.target.value));
+    }
+    if (this.finalLayoutSelect) {
+      this.finalLayoutSelect.addEventListener('change', (e) => this.applyLayoutPreset(e.target.value));
+    }
+    this.bindSlideHoverPreviewEvents();
 
-    // STEP 3: 單字表設定
+    // STEP 3: 單字表 & 逐頁速查表開關與 Prompt
     this.chkEnableVocab.addEventListener('change', (e) => {
       this.state.enableVocab = e.target.checked;
       this.vocabConfigArea.classList.toggle('hidden', !this.state.enableVocab);
       this.updateStats();
     });
 
-    this.vocabModeButtons.forEach(btn => {
-      btn.addEventListener('click', () => {
-        this.vocabModeButtons.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        const mode = btn.dataset.vmode;
-        if (this.vocabLocalArea) this.vocabLocalArea.classList.toggle('hidden', mode !== 'local');
-        if (this.vocabPromptArea) this.vocabPromptArea.classList.toggle('hidden', mode !== 'prompt');
-      });
-    });
-
-    this.btnRefreshVocab.addEventListener('click', () => {
-      const activeSlides = this.getActiveSlides();
-      this.state.vocabList = this.searchEngine.extractVocabulary(activeSlides, 70);
-      this.isCustomVocab = false;
-      this.renderVocabTags();
-      this.compileFinalDocument();
-      this.showToast('✅ 已重新依目前選取之投影片萃取詞彙！');
-    });
-    this.btnCopyVocabPrompt.addEventListener('click', () => this.copyVocabPrompt());
-
-    // STEP 3: 輸入防抖
-    const debouncedVocabPaste = this.debounce((val) => this.handleVocabPasteInput(val), 350);
-    this.vocabPasteInput.addEventListener('input', (e) => debouncedVocabPaste(e.target.value));
-
-    // STEP 4: 逐頁速查表設定
     this.chkEnableQuickRef.addEventListener('change', (e) => {
       this.state.enableQuickRef = e.target.checked;
       this.quickRefConfigArea.classList.toggle('hidden', !this.state.enableQuickRef);
       this.updateStats();
     });
 
-    if (this.btnRefreshQuickRef) {
-      this.btnRefreshQuickRef.addEventListener('click', () => {
-        const activeSlides = this.getActiveSlides();
-        this.state.keyPointsList = this.searchEngine.extractSlideKeyPoints(activeSlides);
-        this.isCustomKeypoints = false;
-        this.renderQuickRefPreview();
-        this.compileFinalDocument();
-        this.showToast('✅ 已重新依目前選取之投影片萃取考點目錄！');
-      });
-    }
+    this.btnCopyVocabPrompt.addEventListener('click', () => this.copyVocabPrompt());
 
-    // STEP 5: 外部筆記設定
+    // STEP 3: 輸入防抖
+    const debouncedVocabPaste = this.debounce((val) => this.handleVocabPasteInput(val), 350);
+    this.vocabPasteInput.addEventListener('input', (e) => debouncedVocabPaste(e.target.value));
+
+    // STEP 4: 外部筆記設定
     this.chkEnableCustomNotes.addEventListener('change', (e) => {
       this.state.enableCustomNotes = e.target.checked;
       this.customNotesArea.classList.toggle('hidden', !this.state.enableCustomNotes);
@@ -395,7 +375,8 @@ class TENoterWizardApp {
    * 切換到指定步驟
    */
   goToStep(stepNumber) {
-    if (stepNumber < 1 || stepNumber > 6) return;
+    if (stepNumber < 1 || stepNumber > 5) return;
+    this.hideSlideHoverPreview();
 
     this.currentStep = stepNumber;
     if (stepNumber > this.maxUnlockedStep) {
@@ -415,25 +396,10 @@ class TENoterWizardApp {
     if (stepNumber === 2) {
       this.renderSlideSelector();
     } else if (stepNumber === 3) {
-      // 若在 STEP 2 變更過投影片挑選且尚未手動貼上外部 AI，自動依最新挑選重新萃取
-      if (this.slidesSelectionDirty && !this.isCustomVocab) {
-        const activeSlides = this.getActiveSlides();
-        this.state.vocabList = this.searchEngine.extractVocabulary(activeSlides, 70);
-        this.renderVocabTags();
-      } else {
-        this.generateVocabularyList();
-      }
-    } else if (stepNumber === 4) {
-      // 若在 STEP 2 變更過挑選且尚未手動貼上外部 AI，自動依最新挑選重新萃取
-      if (this.slidesSelectionDirty && !this.isCustomKeypoints) {
-        const activeSlides = this.getActiveSlides();
-        this.state.keyPointsList = this.searchEngine.extractSlideKeyPoints(activeSlides);
-        this.renderQuickRefPreview();
-        this.slidesSelectionDirty = false;
-      } else {
-        this.generateQuickRefList();
-      }
-    } else if (stepNumber === 6) {
+      this.syncExcludedWithKeypoints();
+      this.renderVocabTags();
+      this.renderQuickRefPreview();
+    } else if (stepNumber === 5) {
       this.compileFinalDocument();
     }
   }
@@ -444,7 +410,7 @@ class TENoterWizardApp {
       return;
     }
 
-    if (this.currentStep === 6) {
+    if (this.currentStep === 5) {
       // 在最後一步點擊下一步直接導出高畫質向量 PDF
       this.handleExportVectorPdf();
       return;
@@ -466,16 +432,15 @@ class TENoterWizardApp {
     this.btnPrevStep.disabled = (this.currentStep === 1);
 
     const stepTitles = {
-      1: '步驟 1 / 6：匯入檔案',
-      2: '步驟 2 / 6：預覽自動排版與剔除',
-      3: '步驟 3 / 6：AI 英文單字表',
-      4: '步驟 4 / 6：逐頁考點查表',
-      5: '步驟 5 / 6：外部筆記整合',
-      6: '步驟 6 / 6：預覽成果與導出 PDF'
+      1: '步驟 1 / 5：匯入檔案',
+      2: '步驟 2 / 5：預覽自動排版與剔除',
+      3: '步驟 3 / 5：AI 翻譯與考點速查',
+      4: '步驟 4 / 5：外部筆記整合',
+      5: '步驟 5 / 5：預覽成果與導出 PDF'
     };
     this.footerStepIndicator.textContent = stepTitles[this.currentStep] || '';
 
-    if (this.currentStep === 6) {
+    if (this.currentStep === 5) {
       this.btnNextStep.innerHTML = `
         <span>導出高畫質 PDF</span>
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
@@ -548,7 +513,8 @@ class TENoterWizardApp {
     const doubleSheets = Math.ceil(totalSheets / 2);
 
     this.sideStatPapers.textContent = `${totalSheets} 面 (${doubleSheets} 張雙面)`;
-    this.sideStatLayout.textContent = `直式 ${this.state.cols}×${this.state.rows}`;
+    const orientLabel = this.state.orientation === 'landscape' ? '橫式' : '直式';
+    this.sideStatLayout.textContent = `${orientLabel} ${this.state.cols}×${this.state.rows}`;
 
     // 更新計中費用試算
     this.updatePricingStats(totalSheets);
@@ -647,23 +613,33 @@ class TENoterWizardApp {
         this.showToast(`${status} (${Math.round((curr / total) * 100)}%)`);
       });
 
-      // 辨識比例並套用最佳直向排版
-      const type = result.detectedRatioType; // '4:3' 或 '16:9'
+      // 辨識比例並套用最佳預設排版
+      const type = result.detectedRatioType; // 'portrait' | '4:3' | '16:9'
       this.state.ratio = type;
-      if (type === '16:9') {
+      if (type === 'portrait') {
+        this.state.cols = 2;
+        this.state.rows = 1;
+        this.state.orientation = 'landscape';
+      } else if (type === '16:9') {
         this.state.cols = 3;
         this.state.rows = 7;
+        this.state.orientation = 'portrait';
       } else {
         this.state.cols = 3;
         this.state.rows = 6;
+        this.state.orientation = 'portrait';
       }
+
+      this.syncLayoutSelectUI();
 
       // 更新 STEP 1 卡片
       this.fileLoadedCard.classList.remove('hidden');
       this.loadedFileName.textContent = file.name;
       this.loadedFilePages.textContent = `${result.totalPages} 頁`;
-      this.loadedFileRatio.textContent = result.isStandardRatio ? `${type} 比例` : `接近 ${type} (${result.rawRatioStr})`;
-      this.loadedFileGrid.textContent = `直式 ${this.state.cols}×${this.state.rows} (${this.state.cols * this.state.rows}張/面)`;
+      const ratioLabel = type === 'portrait' ? '直式 A4' : type;
+      this.loadedFileRatio.textContent = result.isStandardRatio ? `${ratioLabel} 比例` : `接近 ${ratioLabel} (${result.rawRatioStr})`;
+      const orientLabel = this.state.orientation === 'landscape' ? '橫式' : '直式';
+      this.loadedFileGrid.textContent = `${orientLabel} ${this.state.cols}×${this.state.rows} (${this.state.cols * this.state.rows}張/面)`;
 
       // 更新時間軸
       this.timelineStep1Sub.textContent = `${file.name.substring(0, 16)}... (${result.totalPages}頁)`;
@@ -689,7 +665,9 @@ class TENoterWizardApp {
       }
 
       this.maxUnlockedStep = Math.max(this.maxUnlockedStep, 2);
-      this.showToast(`🎉 成功載入！已為您自動適配直式 ${this.state.cols}×${this.state.rows} 排版`);
+      const toastOrient = this.state.orientation === 'landscape' ? '橫式' : '直式';
+      const toastExtra = type === 'portrait' ? '（可在上方切換 2×2 / 2×1 / 1×1）' : '';
+      this.showToast(`🎉 成功載入！已自動適配${toastOrient} ${this.state.cols}×${this.state.rows} 排版${toastExtra}`);
 
       // 自動跳轉至 STEP 2 進行預覽與篩選
       setTimeout(() => {
@@ -721,6 +699,11 @@ class TENoterWizardApp {
 
       const preview = document.createElement('div');
       preview.className = 'slide-card-preview';
+      if (this.state.ratio === 'portrait') {
+        preview.classList.add('portrait-preview');
+      } else if (this.state.ratio === '4:3') {
+        preview.classList.add('ratio-4-3');
+      }
 
       const img = document.createElement('img');
       img.src = slide.imageUrl || (slide.canvas ? slide.canvas.toDataURL('image/jpeg', 0.8) : '');
@@ -745,12 +728,121 @@ class TENoterWizardApp {
         this.syncExcludedWithKeypoints();
         this.updateStep2Summary();
         this.updateStats();
+        if (this.activeHoverCard === card) {
+          this.updateSlideHoverPreviewBadge(slide.excluded);
+        }
       });
 
       this.slideSelectorGrid.appendChild(card);
     });
 
     this.updateStep2Summary();
+  }
+
+  /**
+   * 綁定 STEP 2 縮圖卡片游標懸停放大預覽事件
+   */
+  bindSlideHoverPreviewEvents() {
+    if (!this.slideSelectorGrid || !this.slideHoverPreview) return;
+
+    this.slideSelectorGrid.addEventListener('mouseover', (e) => {
+      const card = e.target.closest('.slide-card');
+      if (!card || card === this.activeHoverCard) return;
+
+      clearTimeout(this.hoverPreviewTimer);
+      this.hoverPreviewTimer = setTimeout(() => {
+        this.showSlideHoverPreview(card);
+      }, 100);
+    });
+
+    this.slideSelectorGrid.addEventListener('mouseout', (e) => {
+      const card = e.target.closest('.slide-card');
+      if (!card) return;
+      if (e.relatedTarget && card.contains(e.relatedTarget)) return;
+      this.hideSlideHoverPreview();
+    });
+
+    if (this.wizardViewport) {
+      this.wizardViewport.addEventListener('scroll', () => this.hideSlideHoverPreview(), { passive: true });
+    }
+    window.addEventListener('resize', () => this.hideSlideHoverPreview());
+    window.addEventListener('blur', () => this.hideSlideHoverPreview());
+  }
+
+  /**
+   * 顯示指定縮圖卡片的放大預覽並計算不超出視窗的最佳位置
+   */
+  showSlideHoverPreview(card) {
+    if (!this.slideHoverPreview || !card || !card.isConnected) return;
+    const pageNum = parseInt(card.dataset.pageNum, 10);
+    const slide = this.pdfLoader.slides.find(s => s.originalIndex === pageNum);
+    if (!slide || !slide.imageUrl) return;
+
+    this.activeHoverCard = card;
+    this.slideHoverPreviewImg.onload = () => {
+      if (this.activeHoverCard === card) {
+        this.positionSlideHoverPreview(card.getBoundingClientRect());
+      }
+    };
+    this.slideHoverPreviewImg.src = slide.imageUrl;
+    this.slideHoverPreviewNum.textContent = `#${slide.originalIndex}`;
+    this.updateSlideHoverPreviewBadge(slide.excluded);
+
+    // 先顯示以量測實際高度，確保垂直邊界計算精準
+    this.slideHoverPreview.classList.add('visible');
+    this.positionSlideHoverPreview(card.getBoundingClientRect());
+  }
+
+  updateSlideHoverPreviewBadge(excluded) {
+    if (!this.slideHoverPreviewBadge) return;
+    this.slideHoverPreviewBadge.textContent = excluded ? '已剔除' : '保留中';
+    this.slideHoverPreviewBadge.classList.toggle('excluded', Boolean(excluded));
+  }
+
+  positionSlideHoverPreview(cardRect) {
+    const el = this.slideHoverPreview;
+    if (!el) return;
+
+    const margin = 14;
+    const gap = 14;
+    const previewRect = el.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    let left;
+    let top;
+
+    // 優先顯示於卡片右側，空間不足則改左側，再不足則水平置中於視窗內並放卡片下方/上方
+    if (cardRect.right + gap + previewRect.width <= vw - margin) {
+      left = cardRect.right + gap;
+      top = cardRect.top + (cardRect.height - previewRect.height) / 2;
+    } else if (cardRect.left - gap - previewRect.width >= margin) {
+      left = cardRect.left - gap - previewRect.width;
+      top = cardRect.top + (cardRect.height - previewRect.height) / 2;
+    } else {
+      left = cardRect.left + (cardRect.width - previewRect.width) / 2;
+      if (cardRect.bottom + gap + previewRect.height <= vh - margin) {
+        top = cardRect.bottom + gap;
+      } else {
+        top = cardRect.top - gap - previewRect.height;
+      }
+    }
+
+    // 限制在視窗安全邊界內
+    left = Math.max(margin, Math.min(left, vw - previewRect.width - margin));
+    top = Math.max(margin, Math.min(top, vh - previewRect.height - margin));
+
+    el.style.left = `${Math.round(left)}px`;
+    el.style.top = `${Math.round(top)}px`;
+  }
+
+  hideSlideHoverPreview() {
+    clearTimeout(this.hoverPreviewTimer);
+    this.hoverPreviewTimer = null;
+    this.activeHoverCard = null;
+    if (this.slideHoverPreview) {
+      this.slideHoverPreview.classList.remove('visible');
+    }
   }
 
   setAllSlidesExcluded(excluded) {
@@ -795,29 +887,70 @@ class TENoterWizardApp {
   updateStep2Summary() {
     const total = this.pdfLoader.slides.length;
     const active = this.getActiveSlides().length;
-    this.step2SummaryText.textContent = `已選取 ${active} / ${total} 頁 (剔除 ${total - active} 頁)`;
-    this.step2LayoutText.textContent = `直式 ${this.state.cols}×${this.state.rows} (${this.state.cols * this.state.rows}張/面)`;
+    const perSheet = Math.max(1, this.state.cols * this.state.rows);
+
+    if (active === 0) {
+      this.step2SummaryText.textContent = `已選取 0 / ${total} 頁 (剔除 ${total} 頁｜共 0 面)`;
+    } else {
+      const sheets = Math.ceil(active / perSheet);
+      const remainder = active % perSheet;
+      const toReduce = remainder === 0 ? perSheet : remainder;
+      this.step2SummaryText.textContent = `已選取 ${active} / ${total} 頁 (剔除 ${total - active} 頁｜共 ${sheets} 面，再刪 ${toReduce} 張少一面)`;
+    }
+
+    const orientLabel = this.state.orientation === 'landscape' ? '橫式' : '直式';
+    this.step2LayoutText.textContent = `${orientLabel} ${this.state.cols}×${this.state.rows} (${perSheet}張/面)`;
   }
-
-
 
   /**
-   * STEP 3: 本地單字與專有名詞萃取
+   * 同步 STEP 2 與 STEP 6 排版規格選單
    */
-  generateVocabularyList() {
-    const activeSlides = this.getActiveSlides();
-    if (activeSlides.length === 0) return;
-
-    if (!this.state.vocabList || this.state.vocabList.length === 0) {
-      this.state.vocabList = this.searchEngine.extractVocabulary(activeSlides, 70);
-    }
-    this.renderVocabTags();
+  syncLayoutSelectUI() {
+    const key = `${this.state.cols}x${this.state.rows}-${this.state.orientation}`;
+    if (this.step2LayoutSelect) this.step2LayoutSelect.value = key;
+    if (this.finalLayoutSelect) this.finalLayoutSelect.value = key;
   }
 
+  /**
+   * 切換排版規格並同步更新摘要、統計與預覽
+   */
+  applyLayoutPreset(presetKey) {
+    const match = /^(\d+)x(\d+)-(portrait|landscape)$/.exec(presetKey || '');
+    if (!match) return;
+
+    this.state.cols = parseInt(match[1], 10);
+    this.state.rows = parseInt(match[2], 10);
+    this.state.orientation = match[3];
+
+    this.syncLayoutSelectUI();
+
+    const orientLabel = this.state.orientation === 'landscape' ? '橫式' : '直式';
+    const perSheet = this.state.cols * this.state.rows;
+    if (this.loadedFileGrid) {
+      this.loadedFileGrid.textContent = `${orientLabel} ${this.state.cols}×${this.state.rows} (${perSheet}張/面)`;
+    }
+
+    this.updateStep2Summary();
+    this.updateStats();
+
+    if (this.currentStep === 5) {
+      this.compileFinalDocument();
+    }
+    this.showToast(`📐 已切換為${orientLabel} ${this.state.cols}×${this.state.rows} (${perSheet}張/面)`);
+  }
+
+  /**
+   * STEP 3: 渲染單字表標籤預覽
+   */
   renderVocabTags() {
     if (!this.vocabCount || !this.vocabTagsFlow) return;
     this.vocabCount.textContent = this.state.vocabList.length;
     this.vocabTagsFlow.innerHTML = '';
+
+    if (this.state.vocabList.length === 0) {
+      this.vocabTagsFlow.innerHTML = '<span class="table-loading-hint">尚未貼入 AI 回覆內容，請先於上方複製 Prompt 並貼回結果。</span>';
+      return;
+    }
 
     this.state.vocabList.forEach((item, index) => {
       const chip = document.createElement('span');
@@ -856,13 +989,14 @@ class TENoterWizardApp {
   copyVocabPrompt() {
     const activeSlides = this.getActiveSlides();
     if (activeSlides.length === 0) {
-      this.showToast('⚠️ 尚未載入投影片文字');
+      this.showToast('⚠️ 尚未載入投影片或全部頁面皆被剔除');
       return;
     }
 
-    const prompt = this.searchEngine.generateFullSlidesAIPrompt(activeSlides);
+    const excludedPages = this.pdfLoader.slides.filter(s => s.excluded).map(s => s.originalIndex);
+    const prompt = this.searchEngine.generateFullSlidesAIPrompt(activeSlides, excludedPages);
     navigator.clipboard.writeText(prompt).then(() => {
-      this.showToast(`📋 已複製全簡報文字 (${activeSlides.length} 頁) 與深度分析 Prompt！請直接貼給 ChatGPT / Claude`);
+      this.showToast('📋 已複製第 1 輪 Prompt！請連同原始 PDF 檔案一起傳給 AI');
 
       // 按鈕即時狀態視覺反饋
       if (this.btnCopyVocabPrompt) {
@@ -872,7 +1006,7 @@ class TENoterWizardApp {
         const origMain = main ? main.textContent : '';
         const origBadge = badge ? badge.textContent : '';
 
-        if (main) main.textContent = '✅ 已成功複製全簡報 Prompt 到剪貼簿！';
+        if (main) main.textContent = '✅ 已成功複製！請連同 PDF 檔案傳給 AI';
         if (badge) badge.textContent = '已複製 ✓';
 
         setTimeout(() => {
@@ -887,13 +1021,13 @@ class TENoterWizardApp {
   }
 
   /**
-   * 複製專屬期末考大抄 AI 整理 Prompt (專為搭配簡報檔案附件上傳設計)
+   * 複製第 2 輪筆記 Prompt (引導使用者於同一個 AI 對話接續發問)
    */
   copyNotesPrompt() {
     const prompt = this.searchEngine.getNotesPromptTemplate();
 
     navigator.clipboard.writeText(prompt).then(() => {
-      this.showToast('📋 已複製終極考前大抄 Prompt！請連同簡報檔案 (PDF) 一同貼給 ChatGPT / Claude');
+      this.showToast('📋 已複製第 2 輪筆記 Prompt！請直接在同一個 AI 對話視窗接續貼上');
 
       if (this.btnCopyNotesPrompt) {
         this.btnCopyNotesPrompt.classList.add('copied');
@@ -902,7 +1036,7 @@ class TENoterWizardApp {
         const origMain = main ? main.textContent : '';
         const origBadge = badge ? badge.textContent : '';
 
-        if (main) main.textContent = '✅ 已成功複製 Prompt！請連同簡報檔案一起貼給 AI';
+        if (main) main.textContent = '✅ 已成功複製！請於同一個 AI 對話接續貼上';
         if (badge) badge.textContent = '已複製 ✓';
 
         setTimeout(() => {
@@ -952,24 +1086,14 @@ class TENoterWizardApp {
     this.compileFinalDocument();
   }
 
-  /**
-   * STEP 4: 逐頁考點快速查對表生成
-   */
-  generateQuickRefList() {
-    const activeSlides = this.getActiveSlides();
-    if (activeSlides.length === 0) return;
-
-    if (!this.state.keyPointsList || this.state.keyPointsList.length === 0) {
-      this.state.keyPointsList = this.searchEngine.extractSlideKeyPoints(activeSlides);
-      this.isCustomKeypoints = false;
-    }
-    this.syncExcludedWithKeypoints();
-    this.renderQuickRefPreview();
-  }
-
   renderQuickRefPreview() {
     if (!this.quickRefPreviewContainer) return;
     this.quickRefPreviewContainer.innerHTML = '';
+    if (!this.state.keyPointsList || this.state.keyPointsList.length === 0) {
+      if (this.quickRefCount) this.quickRefCount.textContent = '0';
+      this.quickRefPreviewContainer.innerHTML = '<div class="table-loading-hint">尚未貼入 AI 回覆內容，貼上後將自動依頁碼排序顯示於此處。</div>';
+      return;
+    }
 
     if (this.quickRefCount) {
       const activeCount = this.state.keyPointsList.filter(k => !k.isExcluded).length;
@@ -1024,9 +1148,9 @@ class TENoterWizardApp {
     const currentZoom = this.finalZoomSlider ? parseFloat(this.finalZoomSlider.value) : 0.75;
     this.finalPrintContainer.style.setProperty('--preview-zoom', currentZoom);
 
-    // 1. 簡報實體高密度網格頁 (3x6 或 3x7)
+    // 1. 簡報實體高密度網格頁
     const metrics = this.layoutEngine.calculateMetrics({
-      orientation: 'portrait',
+      orientation: this.state.orientation,
       cols: this.state.cols,
       rows: this.state.rows,
       marginMm: this.state.marginMm,
@@ -1041,7 +1165,7 @@ class TENoterWizardApp {
       rows: this.state.rows,
       marginMm: this.state.marginMm,
       gapMm: this.state.gapMm,
-      orientation: 'portrait',
+      orientation: this.state.orientation,
       showBadge: this.state.showBadge,
       showBorder: this.state.showBorder
     }, metrics);
@@ -1162,6 +1286,7 @@ class TENoterWizardApp {
         {
           cols: this.state.cols,
           rows: this.state.rows,
+          orientation: this.state.orientation,
           marginMm: this.state.marginMm || 4.0, // 與預覽保持 100% 絕對一致
           gapMm: this.state.gapMm || 1.5,       // 與預覽保持 100% 絕對一致
           showBadge: this.state.showBadge,
